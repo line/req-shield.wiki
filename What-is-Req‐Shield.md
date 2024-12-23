@@ -69,10 +69,10 @@ The features are summarized below.<br>
 > You should always keep in mind that `ReqShieldData` is used as the unit of data handled by Req-Shield and stored in cache platforms like Redis.
 ```
 data class ReqShieldData<T>(
-var value: T?,
-var status: Status,
-val createdAt: Long,
-val timeToLiveMillis: Long,
+    var value: T?,
+    var status: Status,
+    val createdAt: Long,
+    val timeToLiveMillis: Long,
 )
 ```
 1. **value** : The actual data that the application needs is entered.<br>
@@ -85,22 +85,24 @@ val timeToLiveMillis: Long,
 
 ```
 data class ReqShieldConfiguration<T>(
-val setCacheFunction: (String, ReqShieldData<T>, Long) -> Boolean,
-val getCacheFunction: (String) -> ReqShieldData<T>?,
-val globalLockFunction: ((String, Long) -> Boolean)? = null,
-val globalUnLockFunction: ((String) -> Boolean)? = null,
-val isLocalLock: Boolean = true,
-val lockTimeoutMillis: Long = DEFAULT_LOCK_TIMEOUT_MILLIS, //3000ms,
-val executor: ScheduledExecutorService = Executors.newScheduledThreadPool(
-Runtime.getRuntime().availableProcessors() * 10
-),
-val decisionForUpdate: Int = DEFAULT_DECISION_FOR_UPDATE, //80%
-val keyLock: KeyLock =
-if (isLocalLock) {
-KeyLocalLock(lockTimeoutMillis)
-} else {
-KeyGlobalLock(globalLockFunction!!, globalUnLockFunction!!, lockTimeoutMillis)
-}
+    val setCacheFunction: (String, ReqShieldData<T>, Long) -> Boolean,
+    val getCacheFunction: (String) -> ReqShieldData<T>?,
+    val globalLockFunction: ((String, Long) -> Boolean)? = null,
+    val globalUnLockFunction: ((String) -> Boolean)? = null,
+    val isLocalLock: Boolean = true,
+    val lockTimeoutMillis: Long = DEFAULT_LOCK_TIMEOUT_MILLIS, // for local and global lock
+    val executor: ScheduledExecutorService =
+        Executors.newScheduledThreadPool(
+            Runtime.getRuntime().availableProcessors() * 10,
+        ),
+    val decisionForUpdate: Int = DEFAULT_DECISION_FOR_UPDATE, // %
+    val keyLock: KeyLock =
+        if (isLocalLock) {
+            KeyLocalLock(lockTimeoutMillis)
+        } else {
+            KeyGlobalLock(globalLockFunction!!, globalUnLockFunction!!, lockTimeoutMillis)
+        },
+    val maxAttemptGetCache: Int = MAX_ATTEMPT_GET_CACHE,
 )
 ```
 1. **setCacheFunction** : Put a function(Callable) that sets to the cache platform you use. As mentioned above, ReqShieldData goes in as the value<br>
@@ -112,66 +114,67 @@ KeyGlobalLock(globalLockFunction!!, globalUnLockFunction!!, lockTimeoutMillis)
 7. **executor** : The executor used for asynchronous operations within Req-Shield (depending on the reactor, kotlin-coroutine, this may be different or non-existent)<br>
 8. **decisionForUpdate** : A number that determines what percentage of the cache lifetime to start updating from when updating the cache.<br>
 9. **keyLock** : This is the part that is automatically determined by isLocalLock.<br>
+10. **maxAttemptGetCache** : This is the number of times waiting requests that failed to acquire a lock attempt to acquire the cache.  The default is 50.  (Waits 50ms for each request)
 
 ## Using the core module
 * Choose from the following based on your platform
-> implementation("com.linecorp.cse.reqShield:core:{version}")<br>
-> implementation("com.linecorp.cse.reqShield:core-reactor:{version}")<br>
-> implementation("com.linecorp.cse.reqShield:core-kotlin-coroutine:{version}")<br>
+> implementation("com.linecorp.cse.reqshield:core:{version}")<br>
+> implementation("com.linecorp.cse.reqshield:core-reactor:{version}")<br>
+> implementation("com.linecorp.cse.reqshield:core-kotlin-coroutine:{version}")<br>
 ```
 //If use local lock
 
 val reqShield = ReqShield<Product>(
-ReqShieldConfiguration(
-setCacheFunction = { key, data, timeToLiveMillis ->
-cacheSpec.put(key, data, timeToLiveMillis)
-true
-},
-getCacheFunction = { key ->
-cacheSpec.get(key)
-},
-isLocalLock = true,
-decisionForUpdate = 70
-)
+    ReqShieldConfiguration(
+        setCacheFunction = { key, data, timeToLiveMillis ->
+            cacheSpec.put(key, data, timeToLiveMillis)
+            true
+        },
+        getCacheFunction = { key ->
+            cacheSpec.get(key)
+        },
+        isLocalLock = true,
+        decisionForUpdate = 70
+    )
 )
 
 fun getProductCore(productId: String): Product {
 
-return reqShield.getAndSetReqShieldData(
-key = productId,
-callable = { productRepository.findById(id) },
-timeToLive = 3000).value as Product
-}
+    return reqShield.getAndSetReqShieldData(
+        key = productId,
+        callable = { productRepository.findById(id) },
+        timeToLive = 3000).value as Product
+    }
 
 //If use global Lock
 
 val reqShield = ReqShield<Product>(
-ReqShieldConfiguration(
-setCacheFunction = { key, data, timeToLiveMillis ->
-cacheSpec.put(key, data, timeToLiveMillis)
-true
-},
-getCacheFunction = { key ->
-cacheSpec.get(key)
-},
-globalLockFunction = { key, timeToLiveMillis ->
-reqShieldCache.globalLock(key, timeToLiveMillis)
-},
-globalUnLockFunction = { key ->
-reqShieldCache.globalUnLock(key)
-},
-isLocalLock = false,
-decisionForUpdate = 70
-)
+    ReqShieldConfiguration(
+        setCacheFunction = { key, data, timeToLiveMillis ->
+            cacheSpec.put(key, data, timeToLiveMillis)
+            true
+        },
+        getCacheFunction = { key ->
+            cacheSpec.get(key)
+        },
+        globalLockFunction = { key, timeToLiveMillis ->
+            reqShieldCache.globalLock(key, timeToLiveMillis)
+        },
+        globalUnLockFunction = { key ->
+            reqShieldCache.globalUnLock(key)
+        },
+        isLocalLock = false,
+        decisionForUpdate = 70
+    )
 )
 
 fun getProductCore(productId: String): Product {
 
-return reqShield.getAndSetReqShieldData(
-key = productId,
-callable = { productRepository.findById(id) },
-timeToLive = 3000).value as Product
-}
+    return reqShield.getAndSetReqShieldData(
+        key = productId,
+        callable = { productRepository.findById(id) },
+        timeToLive = 3000).value as Product
+    }
 ```
 * As soon as you get an instance of ReqShield, you can use it right away by calling the `getAndSetReqShieldData` method.
 * `core-reactor`, `core-kotlin-coroutine` have the same structure.
