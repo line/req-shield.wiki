@@ -183,48 +183,48 @@ fun getProductCore(productId: String): Product {
 //If use local lock
 @Bean
 fun reqShield(): ReqShield<T> =
-ReqShield(
-ReqShieldConfiguration(
-setCacheFunction = {
-key,
-value,
-timeToLiveMillis,
-->
-redisTemplate.opsForValue().setIfAbsent(key, value, Duration.ofMillis(timeToLiveMillis)) ?: false
-},
-getCacheFunction = { key -> redisTemplate.opsForValue()[key] },
-),
+    ReqShield(
+        ReqShieldConfiguration(
+        setCacheFunction = {
+            key,
+            value,
+            timeToLiveMillis,
+            ->
+            redisTemplate.opsForValue().setIfAbsent(key, value, Duration.ofMillis(timeToLiveMillis)) ?: false
+        },
+        getCacheFunction = { key -> redisTemplate.opsForValue()[key] },
+    ),
 )
 
 //If use global lock
 @Bean
 fun reqShield(): ReqShield<T> =
-ReqShield(
-ReqShieldConfiguration(
-setCacheFunction = { key, data, timeToLiveMillis ->
-cacheSpec.put(key, data, timeToLiveMillis)
-},
-getCacheFunction = { key ->
-cacheSpec.get(key)
-},
-globalLockFunction = { key, timeToLiveMillis ->
-reqShieldCache.globalLock(key, timeToLiveMillis)
-},
-globalUnLockFunction = { key ->
-reqShieldCache.globalUnLock(key)
-},
-isLocalLock = false,
-decisionForUpdate = 70
-)
-)
+    ReqShield(
+        ReqShieldConfiguration(
+            setCacheFunction = { key, data, timeToLiveMillis ->
+                cacheSpec.put(key, data, timeToLiveMillis)
+            },
+            getCacheFunction = { key ->
+                cacheSpec.get(key)
+            },
+            globalLockFunction = { key, timeToLiveMillis ->
+                reqShieldCache.globalLock(key, timeToLiveMillis)
+            },
+            globalUnLockFunction = { key ->
+                reqShieldCache.globalUnLock(key)
+            },
+            isLocalLock = false,
+            decisionForUpdate = 70
+        )
+    )
 
 ```
 
 ## Using the core-spring module
 * Choose from the following based on your platform
-> implementation("com.linecorp.cse.reqShield:core-spring:{version}")<br>
-> implementation("com.linecorp.cse.reqShield:core-spring-webflux:{version}")<br>
-> implementation("com.linecorp.cse.reqShield:core-spring-webflux-kotlin-coroutine:{version}")<br>
+> implementation("com.linecorp.cse.reqshield:core-spring:{version}")<br>
+> implementation("com.linecorp.cse.reqshield:core-spring-webflux:{version}")<br>
+> implementation("com.linecorp.cse.reqshield:core-spring-webflux-kotlin-coroutine:{version}")<br>
 
 * There are tasks that must be done before using the core-spring module.
 * You need to implement the following interface included in the lib and register it as a bean.
@@ -232,41 +232,40 @@ decisionForUpdate = 70
 > This is because we need a cache handling method to use in AOP.
 ```
 interface ReqShieldCache<T> {
-fun get(key: String): ReqShieldData<T>?
-fun put(key: String, value: ReqShieldData<T>, timeToLiveMillis: Long)
-fun evict(key: String): Boolean?
-fun globalLock(key: String, timeToLiveMillis: Long): Boolean = true
-fun globalUnLock(key: String): Boolean = true
+    fun get(key: String): ReqShieldData<T>?
+    fun put(key: String, value: ReqShieldData<T>, timeToLiveMillis: Long)
+    fun evict(key: String): Boolean?
+    fun globalLock(key: String, timeToLiveMillis: Long): Boolean = true
+    fun globalUnLock(key: String): Boolean = true
 }
 ```
 
 ```
 @Service
 class ReqShieldCacheImpl<T>(
-private val redisTemplate: RedisTemplate<String, ReqShieldData<T>>,
-private val redisTemplateForGlobalLock: RedisTemplate<String, String>
+    private val redisTemplate: RedisTemplate<String, ReqShieldData<T>>,
+    private val redisTemplateForGlobalLock: RedisTemplate<String, String>
 ) : ReqShieldCache<T> {
-override fun get(key: String): ReqShieldData<T>? {
-return redisTemplate.opsForValue()[key]
-}
+    override fun get(key: String): ReqShieldData<T>? {
+        return redisTemplate.opsForValue()[key]
+    }
 
 override fun put(key: String, value: ReqShieldData<T>, timeToLiveMillis: Long) {
-return redisTemplate.opsForValue().set(key, value, Duration.ofMillis(timeToLiveMillis))
+    return redisTemplate.opsForValue().set(key, value, Duration.ofMillis(timeToLiveMillis))
 }
 
 override fun evict(key: String): Boolean? {
-return redisTemplate.delete(key)
+    return redisTemplate.delete(key)
 }
 
 //If you use a local lock, you don't need to implement it.
 override fun globalLock(key: String, timeToLiveMillis: Long): Boolean {
-return redisTemplateForGlobalLock.opsForValue().setIfAbsent(key, key, Duration.ofMillis(timeToLiveMillis)) ?: false
+    return redisTemplateForGlobalLock.opsForValue().setIfAbsent(key, key, Duration.ofMillis(timeToLiveMillis)) ?: false
 }
 
 //If you use a local lock, you don't need to implement it.
 override fun globalUnLock(key: String): Boolean {
-return redisTemplateForGlobalLock.delete(key)
-}
+    return redisTemplateForGlobalLock.delete(key)
 }
 ```
 <br/>
@@ -277,9 +276,9 @@ return redisTemplateForGlobalLock.delete(key)
 ```
 @ReqShieldCacheable(cacheName = "product", decisionForUpdate = 70, timeToLive = 6000)
 fun getProduct(productId: String): Product {
-log.info("get product (Simulate db request) / productId : $productId")
+    log.info("get product (Simulate db request) / productId : $productId")
 
-return Product(productId, "product_$productId")
+    return Product(productId, "product_$productId")
 }
 ```
 * `core-spring-webflux`, `core-spring-webflux-kotlin-coroutine` have the same structure.
@@ -290,14 +289,15 @@ return Product(productId, "product_$productId")
 @Retention(AnnotationRetention.RUNTIME)
 @Inherited
 annotation class ReqShieldCacheable(
-val cacheName: String,
-val key: String = "",
-val isLocalLock: Boolean = true,
-val lockTimeoutMillis: Long = 3000,
-val decisionForUpdate: Int = 90,
-val condition: String = "",
-val unless: String = "",
-val timeToLive: Long = 10 * 60 * 1000
+    val cacheName: String,
+    val key: String = "",
+    val isLocalLock: Boolean = true,
+    val lockTimeoutMillis: Long = 3000,
+    val decisionForUpdate: Int = 90,
+    val condition: String = "",
+    val unless: String = "",
+    val maxAttemptGetCache: Int = MAX_ATTEMPT_GET_CACHE,
+    val timeToLive: Long = 10 * 60 * 1000
 )
 ```
 1. **cacheName** : The name used to generate the cache key, along with param and returnType.<br>
@@ -307,7 +307,8 @@ val timeToLive: Long = 10 * 60 * 1000
 5. **decisionForUpdate** : Same as decisionForUpdate for ReqShieldData.<br>
 6. **condition** : TBU<br>
 7. **unless** : TBU<br>
-8. **timeToLive** : Same as timeToLive for ReqShieldData.<br>
+8. **maxAttemptGetCache** : This is the number of times a request that fails to obtain a lock acquires the cache.  The default is 50, which means there is a 20ms wait per request.
+9. **timeToLive** : Same as timeToLive for ReqShieldData.<br>
 
 # Performance Test
 * Test Env
