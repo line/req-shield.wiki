@@ -18,7 +18,7 @@ A typical application will utilize the cache in the following way.
 
 What if the same request happens multiple times and we combine them into a single request (using a lock)?
 <br><br>
-<img width="524" alt="image" src="https://git.linecorp.com/storage/user/7417/files/f27c8f2a-0718-4c18-9aaa-70ca6e98efa3"></img>
+![2](https://github.com/user-attachments/assets/9cfad5d9-83fe-4c57-82df-1d2c859c9c2f)
 
 
 * We can reduce the number of requests to the DB to one and the number of requests to create cache to one.
@@ -27,16 +27,16 @@ What if the same request happens multiple times and we combine them into a singl
 If a cache exists but is about to expire, it would be beneficial to have a single request asynchronously update the cache at that time, which would eliminate the Thundering Herd problem as well as the dead time in the cache.
 <br><br>
 * AS-IS<br>
-<img width="764" alt="image" src="https://git.linecorp.com/storage/user/7417/files/9d7edc42-b232-4d3f-8cfa-8abbc77afa89"></img>
+![3](https://github.com/user-attachments/assets/9c67e3ea-b807-4565-adee-53cbb4f749a8)
 
 * TO-BE<br>
-<img width="765" alt="image" src="https://git.linecorp.com/storage/user/7417/files/c5f79bd0-8102-449e-bbd4-740fb3ddf08e"></img>
+![4](https://github.com/user-attachments/assets/d82f00c7-0c1c-484f-b598-9fc81ee53c42)
 <br>
 <br>
 
 # Feature Definitions
 The features are summarized below.<br>
-<img width="524" alt="image" src="https://git.linecorp.com/storage/user/7417/files/6236e46a-cd2d-40ca-89c9-708450e8e8a7"></img>
+![5](https://github.com/user-attachments/assets/fb8d8168-bef5-438a-bdd7-4813dc270c24)
 
 # Modules
 * core
@@ -326,12 +326,12 @@ The redis key is set by randomly extracting 10 numbers and setting them to
 ```
 
 * @Cacheable<br>
-<img width="900" alt="1-1" src="https://git.linecorp.com/storage/user/7417/files/f30cfee3-8e6b-4004-b9f2-72663248b3bb"></img>
+![6](https://github.com/user-attachments/assets/804514ed-000d-47b6-8a00-82beb8947e91)
 <br><br>
 * @Cacheable(sync=true)<br>
-<img width="900" alt="1-2" src="https://git.linecorp.com/storage/user/7417/files/79137614-a336-4548-bdc5-dcf85e272fec"></img>
+![7](https://github.com/user-attachments/assets/2ef904e8-04a8-41a2-8efe-a4373842d912)
 <br><br>
 * Req-Shield<br>
-<img width="900" alt="1-3" src="https://git.linecorp.com/storage/user/7417/files/d3f194e3-613c-4794-bcf3-0af4bded52a4"></img>
+![8](https://github.com/user-attachments/assets/5d47554b-c2d0-4e37-8e94-42160e6a6650)
 
 **ReqShield performs 55.31% better than @Cacheable and 102.88% better than @Cacheable(sync=true)**
