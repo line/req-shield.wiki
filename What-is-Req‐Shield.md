@@ -8,7 +8,7 @@ Req-Shield works on two main principles.
 ## Using 'lock' when creating a cache
 A typical application will utilize the cache in the following way.
 <br><br>
-<img width="524" alt="image" src="https://git.linecorp.com/storage/user/7417/files/9100b014-d28c-4021-b0e0-c2e6b0e7ecfe"></img>
+![1](https://github.com/user-attachments/assets/a4fc1926-3e26-4f0d-8d02-eddce6d9b020)
 
 
 * In the image above, N requests are sent to a specific infra, including the DB, when there is no cache.
