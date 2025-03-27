@@ -103,6 +103,7 @@ data class ReqShieldConfiguration<T>(
             KeyGlobalLock(globalLockFunction!!, globalUnLockFunction!!, lockTimeoutMillis)
         },
     val maxAttemptGetCache: Int = MAX_ATTEMPT_GET_CACHE,
+    val reqShieldWorkMode: ReqShieldWorkMode = ReqShieldWorkMode.CREATE_AND_UPDATE_CACHE,
 )
 ```
 1. **setCacheFunction** : Put a function(Callable) that sets to the cache platform you use. As mentioned above, ReqShieldData goes in as the value<br>
@@ -115,6 +116,7 @@ data class ReqShieldConfiguration<T>(
 8. **decisionForUpdate** : A number that determines what percentage of the cache lifetime to start updating from when updating the cache.<br>
 9. **keyLock** : This is the part that is automatically determined by isLocalLock.<br>
 10. **maxAttemptGetCache** : This is the number of times waiting requests that failed to acquire a lock attempt to acquire the cache.  The default is 50.  (Waits 50ms for each request)
+11. **reqShieldWorkMode** : Define the operation method of req-shield. There are three modes: CREATE_AND_UPDATE_CACHE, ONLY_CREATE_CACHE, and ONLY_UPDATE_CACHE, where CREATE_AND_UPDATE_CACHE uses req-shield for cache creation and update, while the other modes use it only for creation and update, respectively. When we say “use”, we mean that we use req-shield to using locks, and even if we don't use locks, we still use reqShieldData.
 
 ## Using the core module
 * Choose from the following based on your platform
