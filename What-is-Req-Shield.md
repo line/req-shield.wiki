@@ -300,6 +300,7 @@ annotation class ReqShieldCacheable(
     val unless: String = "",
     val maxAttemptGetCache: Int = MAX_ATTEMPT_GET_CACHE,
     val timeToLive: Long = 10 * 60 * 1000
+    val reqShieldWorkMode: ReqShieldWorkMode = ReqShieldWorkMode.CREATE_AND_UPDATE_CACHE,
 )
 ```
 1. **cacheName** : The name used to generate the cache key, along with param and returnType.<br>
@@ -311,6 +312,7 @@ annotation class ReqShieldCacheable(
 7. **unless** : TBU<br>
 8. **maxAttemptGetCache** : This is the number of times a request that fails to obtain a lock acquires the cache.  The default is 50, which means there is a 20ms wait per request.
 9. **timeToLive** : Same as timeToLive for ReqShieldData.<br>
+10. **reqShieldWorkMode** : Same as reqShieldWorkMode for ReqShieldConfiguration.<br>
 
 # Performance Test
 * Test Env
